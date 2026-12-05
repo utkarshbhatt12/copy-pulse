@@ -1,8 +1,9 @@
 # CopyPulse
 
-[![macOS 13+](https://img.shields.io/badge/macOS-13%2B-007AFF?logo=apple&logoColor=white)](#build-and-install)
+[![macOS 13+](https://img.shields.io/badge/macOS-13%2B-007AFF?logo=apple&logoColor=white)](#install)
 [![Swift](https://img.shields.io/badge/Swift-5-F05138?logo=swift&logoColor=white)](Sources/main.swift)
 [![Build](https://github.com/utkarshbhatt12/copy-pulse/actions/workflows/build.yml/badge.svg)](https://github.com/utkarshbhatt12/copy-pulse/actions/workflows/build.yml)
+[![Release](https://img.shields.io/github/v/release/utkarshbhatt12/copy-pulse?color=007AFF)](https://github.com/utkarshbhatt12/copy-pulse/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 A tiny, privacy-first macOS menu-bar utility that flashes a subtle **"Copied"** (or **"Cut"**) pill next to your pointer whenever the clipboard changes — written in a single dependency-free Swift file.
@@ -32,9 +33,23 @@ A tiny, privacy-first macOS menu-bar utility that flashes a subtle **"Copied"** 
 - **Smart positioning** — floats below-right of the pointer and flips left or above near screen edges.
 - **Accessibility aware** — skips all spring/sink motion when **Reduce Motion** is enabled, leaving only a clean fade.
 
-## Build and Install
+## Install
 
-Requires **macOS 13.0+** and Xcode Command Line Tools (`xcode-select --install`).
+Requires **macOS 13.0+** (Apple Silicon or Intel).
+
+### Option 1: Download Prebuilt App (No Xcode Needed)
+
+1. Download the latest `CopyPulse-v*-universal.zip` from [**Releases**](https://github.com/utkarshbhatt12/copy-pulse/releases/latest).
+2. Unzip it and move `CopyPulse.app` to `/Applications` (or `~/Applications`).
+3. **First launch:** because CopyPulse is ad-hoc signed (not notarized with a paid Apple Developer ID), macOS Gatekeeper quarantines browser downloads. Clear quarantine once:
+   ```sh
+   xattr -dr com.apple.quarantine /Applications/CopyPulse.app
+   ```
+   *(Alternatively, open it once and click **Open Anyway** in System Settings › Privacy & Security.)*
+
+### Option 2: Build from Source + Auto-Start at Login
+
+Requires Xcode Command Line Tools (`xcode-select --install`). Building locally avoids Gatekeeper quarantine completely.
 
 ```sh
 git clone https://github.com/utkarshbhatt12/copy-pulse.git
@@ -42,7 +57,7 @@ cd copy-pulse
 ./build.sh --install
 ```
 
-This compiles `CopyPulse.app` for your Mac's architecture (Apple Silicon or Intel), installs it to `~/Applications/CopyPulse.app`, and registers a LaunchAgent (`~/Library/LaunchAgents/com.utkarsh.copypulse.plist`) so it starts automatically at login.
+This compiles `CopyPulse.app` for your Mac's architecture, installs it to `~/Applications/CopyPulse.app`, and registers a LaunchAgent (`~/Library/LaunchAgents/com.utkarsh.copypulse.plist`) so it starts automatically at login.
 
 ### Other build options
 

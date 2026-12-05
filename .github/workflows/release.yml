@@ -1,0 +1,82 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.2.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve version tag
+        id: meta
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          VERSION="${TAG#v}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Build universal app bundle
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          ./build.sh --universal
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" build/CopyPulse.app/Contents/Info.plist
+          codesign --force --sign - --timestamp=none build/CopyPulse.app
+          file build/CopyPulse.app/Contents/MacOS/CopyPulse
+          codesign --verify --verbose build/CopyPulse.app
+
+      - name: Package universal zip and checksum
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          ZIP="CopyPulse-${TAG}-universal.zip"
+          ditto -c -k --sequesterRsrc --keepParent build/CopyPulse.app "$ZIP"
+          shasum -a 256 "$ZIP" > "${ZIP}.sha256"
+          ls -lh "$ZIP" "${ZIP}.sha256"
+          cat "${ZIP}.sha256"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          ZIP="CopyPulse-${TAG}-universal.zip"
+          cat > release-notes.md <<EOF
+          ### Install (Universal — Apple Silicon & Intel, macOS 13+)
+
+          1. Download and unzip **\`${ZIP}\`**.
+          2. Move \`CopyPulse.app\` into \`/Applications\` (or \`~/Applications\`).
+          3. **First launch (unsigned app):** because CopyPulse is ad-hoc signed rather than notarized with a paid Apple Developer ID, macOS Gatekeeper flags browser downloads on first launch. Clear the quarantine attribute once:
+             \`\`\`sh
+             xattr -dr com.apple.quarantine /Applications/CopyPulse.app
+             \`\`\`
+             *(Or click **Open Anyway** in System Settings › Privacy & Security, or build locally from source with \`./build.sh --install\`.)*
+          EOF
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ZIP" "${ZIP}.sha256" --clobber
+          else
+            gh release create "$TAG" "$ZIP" "${ZIP}.sha256" \
+              --title "CopyPulse ${TAG}" \
+              --notes-file release-notes.md \
+              --generate-notes
+          fi
