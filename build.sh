@@ -70,6 +70,9 @@ else
 fi
 
 cp "$ROOT/Info.plist" "$APP/Contents/Info.plist"
+if [[ -f "$ROOT/Resources/AppIcon.icns" ]]; then
+  cp "$ROOT/Resources/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
+fi
 codesign --force --sign - --timestamp=none "$APP" >/dev/null 2>&1
 
 echo "Built $APP"
